@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Treasure AI - Webデモ（AR風）</title>
+<style>
+  html, body { margin:0; padding:0; background:#000; height:100%; font-family:-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, "Noto Sans JP", sans-serif; color:#fff; }
+  #app { position:relative; width:100vw; height:100vh; overflow:hidden; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  video#camera { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+  .label { position:absolute; min-width:140px; padding:10px 14px; border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,0.35); backdrop-filter:blur(2px); }
+  .label .price { font-weight:800; font-size:20px; line-height:1.2; letter-spacing:0.5px; }
+  .label .note { display:block; margin-top:2px; font-size:12px; opacity:0.9; }
+  .red { background:#E53935; color:#fff; }
+  .yellow { background:#FDD835; color:#1a1a1a; }
+  .gray { background:#ECEFF1; color:#0a0a0a; }
+  #labelFlea { right:16px; top:14vh; }
+  #labelAuction { right:16px; bottom:14vh; }
+  #labelAvg { left:50%; top:8vh; transform:translateX(-50%); }
+  #reticle { position:absolute; left:50%; top:50%; width:34vw; height:34vw; transform:translate(-50%,-50%); border:2px solid rgba(255,255,255,0.9); border-radius:12px; box-shadow:0 0 18px rgba(0,0,0,0.4) inset; }
+  #hint { position:absolute; left:50%; bottom:3.5vh; transform:translateX(-50%); font-size:12px; color:rgba(255,255,255,0.9); background:rgba(0,0,0,0.35); padding:6px 10px; border-radius:10px; letter-spacing:0.2px; }
+  #toast { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.6); color:#fff; padding:8px 12px; border-radius:10px; font-size:12px; display:none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <video id="camera" autoplay playsinline muted></video>
+  <div id="labelFlea" class="label red">
+    <div class="price" id="fleaPrice">¥24,500</div>
+    <span class="note">フリマ系</span>
+  </div>
+  <div id="labelAuction" class="label yellow">
+    <div class="price" id="auctionPrice">¥22,000</div>
+    <span class="note">オークション系</span>
+  </div>
+  <div id="labelAvg" class="label gray">
+    <div class="price" id="avgPrice">平均 ¥23,200</div>
+  </div>
+  <div id="reticle"></div>
+  <div id="hint">画面をタップすると価格がランダムで変動します</div>
+  <div id="toast"></div>
+</div>
+<script>
+(async function(){
+  const video = document.getElementById('camera');
+  const fleaPriceEl = document.getElementById('fleaPrice');
+  const auctionPriceEl = document.getElementById('auctionPrice');
+  const avgPriceEl = document.getElementById('avgPrice');
+  const toast = document.getElementById('toast');
+
+  let flea = 24500;
+  let auc  = 22000;
+
+  function updatePrices(){
+    fleaPriceEl.textContent = `¥${flea.toLocaleString()}`;
+    auctionPriceEl.textContent = `¥${auc.toLocaleString()}`;
+    const avg = Math.round((flea + auc)/2);
+    avgPriceEl.textContent = `平均 ¥${avg.toLocaleString()}`;
+  }
+  updatePrices();
+
+  function nudgePrices(){
+    const r1 = 0.95 + Math.random() * 0.10;
+    const r2 = 0.95 + Math.random() * 0.10;
+    flea = Math.max(1000, Math.round(flea * r1));
+    auc  = Math.max(1000, Math.round(auc  * r2));
+    updatePrices();
+  }
+  document.getElementById('app').addEventListener('pointerdown', nudgePrices);
+
+  try {
+    const constraints = { audio:false, video:{ facingMode: 'environment' } };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = stream;
+    showToast('カメラを開始しました');
+  } catch (err) {
+    console.warn(err);
+    showToast('カメラにアクセスできません。httpsで開いてください。', 4000);
+  }
+
+  function showToast(msg, ms=1800){
+    toast.textContent = msg;
+    toast.style.display = 'block';
+    setTimeout(()=>{ toast.style.display = 'none'; }, ms);
+  }
+
+  window.addEventListener('orientationchange', () => {
+    setTimeout(()=>window.scrollTo(0,0), 50);
+  });
+})();
+</script>
+</body>
+</html>
